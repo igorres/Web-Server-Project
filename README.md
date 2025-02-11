@@ -4,8 +4,8 @@
 
 ## Team Members
 
-1. PUT YOUR FULL NAME HERE
-2. PUT YOUR FULL NAME HERE
+1. Tushin Kulshreshtha
+2. Igor Tello
 
 ## Notes
 
