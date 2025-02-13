@@ -1,6 +1,7 @@
 package server;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -58,20 +59,44 @@ public class WebServer implements AutoCloseable {
     public void handleRequest(Socket clientSocket) throws IOException {
         try (
                 InputStream input = clientSocket.getInputStream();
+                OutputStream output = clientSocket.getOutputStream();
                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(input));) {
 
             System.out.println("Connection established");
 
-            String line;
-            while (!(line = bufferedReader.readLine()).isEmpty()) {
-                System.out.println("Header: " + line);
+            String request = bufferedReader.readLine();
+            if (request == null) {
+                return;
             }
+
+            System.out.println("Request: " + request);
+            String[] requestTokens = request.split(" ");
+            if (requestTokens.length < 2 || (!requestTokens[0].equals("GET"))) {
+                sendErrorResponse(output, 400, "Bad Request");
+            }
+
+            // while (!(line = bufferedReader.readLine()).isEmpty()) {
+            // System.out.println("Header: " + line);
+            // }
 
         } catch (Exception e) {
             System.err.println("Error handling request: " + e.getMessage());
         } finally {
             clientSocket.close();
         }
+    }
+
+    private void sendErrorResponse(OutputStream output, int statusCode, String statusMessage) throws IOException {
+        String response = "HTTP/1.1 " + statusCode + " " + statusMessage + "\r\n" +
+                "Content-Type: text/plain\r\n" +
+                "Content-Length: " + statusMessage.length() + "\r\n" +
+                "\r\n" +
+                statusMessage;
+        output.write(response.getBytes());
+    }
+
+    private void sendFileResponse(OutputStream output, File file) throws IOException {
+        String contentType = mimeTypes.getMimeTypeFromExtension(file.getName())
     }
 
     @Override
