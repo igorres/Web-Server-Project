@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.*;
+import java.nio.file.Files;
 
 import server.config.MimeTypes;
 
@@ -75,6 +76,21 @@ public class WebServer implements AutoCloseable {
                 sendErrorResponse(output, 400, "Bad Request");
             }
 
+            String method = requestTokens[0];
+            System.out.println("Method: " + method);
+            String pathToFile = requestTokens[1];
+            System.out.println("Path to file: " + pathToFile);
+
+            String filePath = documentRoot + pathToFile;
+            File file = new File(filePath);
+
+            if (!file.exists() || file.isDirectory()) {
+                sendErrorResponse(output, 404, "Not Found");
+                return;
+            }
+
+            sendFileResponse(output, file);
+
             // while (!(line = bufferedReader.readLine()).isEmpty()) {
             // System.out.println("Header: " + line);
             // }
@@ -96,7 +112,15 @@ public class WebServer implements AutoCloseable {
     }
 
     private void sendFileResponse(OutputStream output, File file) throws IOException {
-        String contentType = mimeTypes.getMimeTypeFromExtension(file.getName())
+        String contentType = mimeTypes.getMimeTypeFromExtension(file.getName());
+        byte[] fileContent = Files.readAllBytes(file.toPath());
+
+        String responseHeader = "HTTP/1.1 200 OK\r\n" +
+                "Content-Type: " + contentType + "\r\n" +
+                "Content-Length: " + fileContent.length + "\r\n" +
+                "\r\n";
+
+        output.write(responseHeader.getBytes());
     }
 
     @Override
