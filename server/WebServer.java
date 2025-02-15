@@ -72,8 +72,15 @@ public class WebServer implements AutoCloseable {
 
             System.out.println("Request: " + request);
             String[] requestTokens = request.split(" ");
-            if (requestTokens.length < 2 || (!requestTokens[0].equals("GET"))) {
-                sendErrorResponse(output, 400, "Bad Request");
+            if (requestTokens.length < 2) {
+                // sendErrorResponse(output, 400, "Bad Request");
+                new RequestHandler(null, output, mimeTypes) {
+                    @Override
+                    public void handleRequest(Socket clientSocket) throws IOException {
+                        sendErrorResponse(output, 400, "Bad Request");
+                    }
+                }.handleRequest(clientSocket);
+                return;
             }
 
             String method = requestTokens[0];
@@ -84,43 +91,40 @@ public class WebServer implements AutoCloseable {
             String filePath = documentRoot + pathToFile;
             File file = new File(filePath);
 
-            if (!file.exists() || file.isDirectory()) {
-                sendErrorResponse(output, 404, "Not Found");
-                return;
-            }
+            // if (!file.exists() || file.isDirectory()) {
+            // sendErrorResponse(output, 404, "Not Found");
+            // return;
+            // }
 
-            sendFileResponse(output, file);
+            // sendFileResponse(output, file);
 
             // while (!(line = bufferedReader.readLine()).isEmpty()) {
             // System.out.println("Header: " + line);
             // }
 
+            RequestHandler requestHandler;
+            switch (method) {
+                case "GET":
+                    requestHandler = new GetRequestHandler(file, output, mimeTypes);
+                    break;
+                case "HEAD":
+                    requestHandler = new HeadRequestHandler(file, output, mimeTypes);
+                    break;
+                default:
+                    new RequestHandler(file, output, mimeTypes) {
+                        @Override
+                        public void handleRequest(Socket clientSocket) throws IOException {
+                            sendErrorResponse(output, 405, "Method Not Allowed");
+                        }
+                    }.handleRequest(clientSocket);
+                    return;
+            }
+            requestHandler.handleRequest(clientSocket);
         } catch (Exception e) {
             System.err.println("Error handling request: " + e.getMessage());
         } finally {
             clientSocket.close();
         }
-    }
-
-    private void sendErrorResponse(OutputStream output, int statusCode, String statusMessage) throws IOException {
-        String response = "HTTP/1.1 " + statusCode + " " + statusMessage + "\r\n" +
-                "Content-Type: text/plain\r\n" +
-                "Content-Length: " + statusMessage.length() + "\r\n" +
-                "\r\n" +
-                statusMessage;
-        output.write(response.getBytes());
-    }
-
-    private void sendFileResponse(OutputStream output, File file) throws IOException {
-        String contentType = mimeTypes.getMimeTypeFromExtension(file.getName());
-        byte[] fileContent = Files.readAllBytes(file.toPath());
-
-        String responseHeader = "HTTP/1.1 200 OK\r\n" +
-                "Content-Type: " + contentType + "\r\n" +
-                "Content-Length: " + fileContent.length + "\r\n" +
-                "\r\n";
-
-        output.write(responseHeader.getBytes());
     }
 
     @Override
