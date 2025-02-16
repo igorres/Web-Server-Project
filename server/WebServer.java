@@ -110,6 +110,12 @@ public class WebServer implements AutoCloseable {
                 case "HEAD":
                     requestHandler = new HeadRequestHandler(file, output, mimeTypes);
                     break;
+                case "PUT":
+                    requestHandler = new PutRequestHandler(file, output, mimeTypes);
+                    break;
+                case "DELETE":
+                    requestHandler = new DeleteRequestHandler(file, output, mimeTypes);
+                    break;
                 default:
                     new RequestHandler(file, output, mimeTypes) {
                         @Override
