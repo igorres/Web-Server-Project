@@ -65,15 +65,15 @@ public class WebServer implements AutoCloseable {
 
             System.out.println("Connection established");
 
+            // Read the initial request header
             String request = bufferedReader.readLine();
-            if (request == null) {
+            if (request == null || request.isEmpty()) {
                 return;
             }
 
-            System.out.println("Request: " + request);
+            // Separate the request into tokens
             String[] requestTokens = request.split(" ");
             if (requestTokens.length < 2) {
-                // sendErrorResponse(output, 400, "Bad Request");
                 new RequestHandler(null, output, mimeTypes) {
                     @Override
                     public void handleRequest(Socket clientSocket) throws IOException {
@@ -83,10 +83,36 @@ public class WebServer implements AutoCloseable {
                 return;
             }
 
+            // Extract the method and path from the request
             String method = requestTokens[0];
-            System.out.println("Method: " + method);
             String pathToFile = requestTokens[1];
+            System.out.println("Method: " + method);
             System.out.println("Path to file: " + pathToFile);
+
+            // Read the headers and get Content-Length
+            int contentLength = 0;
+            String header;
+            while ((header = bufferedReader.readLine()) != null && !header.isEmpty()) {
+                System.out.println("Header: " + header);
+
+                if (header.startsWith("Content-Length:")) {
+                    contentLength = Integer.parseInt(header.substring(15).trim()); // More efficient than split()
+                }
+            }
+
+            if (contentLength > 0) {
+                System.out.println("Content-Length: " + contentLength);
+            }
+
+            // while (!(request = bufferedReader.readLine()).isEmpty()) {
+            // System.out.println("Header: " + request);
+
+            // // Check if this line contains the Content-Length header
+            // if (request.startsWith("Content-Length:")) {
+            // contentLengthHeader = request.split(":")[1].trim();
+            // // System.out.println("Content-Length: " + contentLengthHeader);
+            // }
+            // }
 
             String filePath = documentRoot + pathToFile;
             File file = new File(filePath);
@@ -111,7 +137,7 @@ public class WebServer implements AutoCloseable {
                     requestHandler = new HeadRequestHandler(file, output, mimeTypes);
                     break;
                 case "PUT":
-                    requestHandler = new PutRequestHandler(file, output, mimeTypes);
+                    requestHandler = new PutRequestHandler(file, output, mimeTypes, contentLength);
                     break;
                 case "DELETE":
                     requestHandler = new DeleteRequestHandler(file, output, mimeTypes);

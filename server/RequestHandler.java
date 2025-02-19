@@ -22,15 +22,18 @@ public abstract class RequestHandler {
 
     public abstract void handleRequest(Socket clientSocket) throws IOException;
 
+    // Helper function for sending an error response
     protected void sendErrorResponse(OutputStream output, int statusCode, String statusMessage) throws IOException {
         String response = "HTTP/1.1 " + statusCode + " " + statusMessage + "\r\n" +
                 "Content-Type: text/plain\r\n" +
                 "Content-Length: " + statusMessage.length() + "\r\n" +
+                "Connection: close\r\n" + // Ensures client doesn't wait forever
                 "\r\n" +
                 statusMessage;
         output.write(response.getBytes());
     }
 
+    // Helper function for sending a file response
     protected void sendFileResponse(OutputStream output, File file) throws IOException {
         String contentType = mimeTypes
                 .getMimeTypeFromExtension(file.getName().substring(file.getName().lastIndexOf('.') + 1));
@@ -40,10 +43,23 @@ public abstract class RequestHandler {
 
         String responseHeader = "HTTP/1.1 200 OK\r\n" +
                 "Content-Type: " + contentType + "\r\n" +
-                "Content-Length: " + fileContent.length + "\r\n" +
+                "Content-Length: " + file.length() + "\r\n" + // Ensure correct file size
+                "Connection: close\r\n" + // Ensures client doesn't wait forever
                 "\r\n";
 
         output.write(responseHeader.getBytes());
         output.write(fileContent);
+    }
+
+    // Helper function for sending a successful response
+    protected void sendSuccessfulResponse(int statusCode, String responseMessage) throws IOException {
+        String response = "HTTP/1.1 " + statusCode + " " + responseMessage + "\r\n" +
+                "Content-Type: text/plain\r\n" +
+                "Content-Length: " + responseMessage.length() + "\r\n" +
+                "Connection: close\r\n" + // Ensures client doesn't wait forever
+                "\r\n" +
+                responseMessage;
+        outputStream.write(response.getBytes());
+        outputStream.flush();
     }
 }
