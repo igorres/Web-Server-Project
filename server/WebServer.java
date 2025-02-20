@@ -16,6 +16,7 @@ public class WebServer implements AutoCloseable {
     private ServerSocket serverSocket;
     private final String documentRoot;
     private final MimeTypes mimeTypes;
+    private final AuthHandler authHandler;
 
     public static void main(String[] args) throws NumberFormatException, Exception {
         if (args.length != 2) {
@@ -34,6 +35,7 @@ public class WebServer implements AutoCloseable {
         this.documentRoot = documentRoot;
         this.mimeTypes = mimeTypes;
         this.serverSocket = new ServerSocket(port);
+        this.authHandler = new AuthHandler(); //Initializing the authentication handler
 
         System.out.println("Server started on port " + port);
     }
@@ -127,6 +129,11 @@ public class WebServer implements AutoCloseable {
             // while (!(line = bufferedReader.readLine()).isEmpty()) {
             // System.out.println("Header: " + line);
             // }
+
+            //Authentication check
+            if(!authHandler.authenticate(clientSocket, file)){
+                return;
+            }
 
             RequestHandler requestHandler;
             switch (method) {
