@@ -61,5 +61,6 @@ public abstract class RequestHandler {
                 responseMessage;
         outputStream.write(response.getBytes());
         outputStream.flush();
+        outputStream.close();
     }
 }
