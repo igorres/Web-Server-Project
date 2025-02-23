@@ -26,24 +26,34 @@ public class PutRequestHandler extends RequestHandler {
             }
 
             try (InputStream inputStream = clientSocket.getInputStream();
-                 OutputStream fileOutputStream = new FileOutputStream(file, false)) { //false for overwrite
-                System.out.println("About to read from buffer");
-/*
-                byte[] buffer = new byte[4096];
-                int bytesRead;
-                long totalBytesRead = 0;
+                 OutputStream outputStream = clientSocket.getOutputStream();
+                 BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()))) {
 
-                while ((bytesRead = inputStream.read(buffer)) != -1) {
+                System.out.println("About to read from header");
+
+                int contentLength = 0;
+
+                String line;
+                while ((line = reader.readLine()) != null && !line.isEmpty()) {
+                    System.out.println("Header: " + line);
+                    if (line.startsWith("Content-Length:")) {
+                        contentLength = Integer.parseInt(line.substring(15).trim());
+                    }
+                }
+                System.out.println("Manual Content-Length: " + contentLength);
+
+                FileOutputStream fileOutputStream = new FileOutputStream(file);
+                byte[] buffer = new byte[1024];
+                int bytesRead;
+                int totalBytesRead = 0;
+
+                while(totalBytesRead < contentLength && (bytesRead = inputStream.read(buffer)) != -1){
                     fileOutputStream.write(buffer, 0, bytesRead);
                     totalBytesRead += bytesRead;
                 }
-                System.out.println("Total bytes read: " + totalBytesRead);
-*/
+                fileOutputStream.close();
 
-                long startTime = System.currentTimeMillis();
-                inputStream.transferTo(fileOutputStream);
-                long endTime = System.currentTimeMillis();
-                System.out.println("Time taken to write file successfully: " + (endTime - startTime) + "ms.");
+                System.out.println("Total bytes read: " + totalBytesRead);
 
                 String responseHeader = "HTTP/1.1 201 Created\r\n" +
                         "Content-Type: "
@@ -52,6 +62,8 @@ public class PutRequestHandler extends RequestHandler {
                         "Content-Length: " + file.length() + "\r\n" +
                         "\r\n";
                 outputStream.write(responseHeader.getBytes());
+                outputStream.flush();
+                clientSocket.close();
             } catch (IOException e) {
                 System.out.println("Error during PUT 2nd try handling: " + e.getMessage());
                 sendErrorResponse(outputStream, 500, "Server Error");
