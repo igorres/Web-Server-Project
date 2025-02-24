@@ -1,14 +1,8 @@
 package server;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
+import java.io.*;
 import java.net.*;
-import java.nio.file.Files;
-
+import java.nio.charset.StandardCharsets;
 import server.config.MimeTypes;
 
 public class WebServer implements AutoCloseable {
@@ -18,7 +12,7 @@ public class WebServer implements AutoCloseable {
     private final MimeTypes mimeTypes;
     private final AuthHandler authHandler;
 
-    public static void main(String[] args) throws NumberFormatException, Exception {
+    public static void main(String[] args) throws Exception {
         if (args.length != 2) {
             System.err.println("usage: java WebServer <port number> <document root>");
             System.exit(1);
@@ -35,24 +29,16 @@ public class WebServer implements AutoCloseable {
         this.documentRoot = documentRoot;
         this.mimeTypes = mimeTypes;
         this.serverSocket = new ServerSocket(port);
-        this.authHandler = new AuthHandler(); //Initializing the authentication handler
+        this.authHandler = new AuthHandler(); // Initializing the authentication handler
 
         System.out.println("Server started on port " + port);
     }
 
-    /**
-     * After the webserver instance is constructed, this method will be
-     * called to begin listening for requestd
-     */
     public void listen() {
-
-        // Feel free to change this logic
         while (true) {
-            // Handle a request
             try {
                 Socket clientSocket = serverSocket.accept();
                 handleRequest(clientSocket);
-
             } catch (IOException e) {
                 System.err.println("Error handling request: " + e.getMessage());
             }
@@ -63,18 +49,19 @@ public class WebServer implements AutoCloseable {
         try (
                 InputStream input = clientSocket.getInputStream();
                 OutputStream output = clientSocket.getOutputStream();
-                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(input));) {
-
+                // BufferedInputStream bis = new BufferedInputStream(input)
+                BufferedReader reader = new BufferedReader(new InputStreamReader(input));) {
             System.out.println("Connection established");
 
-            // Read the initial request header
-            String request = bufferedReader.readLine();
-            if (request == null || request.isEmpty()) {
+            // Read the request line
+            String requestLine = reader.readLine();
+            if (requestLine == null || requestLine.isEmpty()) {
                 return;
             }
+            System.out.println("Request: " + requestLine);
 
             // Separate the request into tokens
-            String[] requestTokens = request.split(" ");
+            String[] requestTokens = requestLine.split(" ");
             if (requestTokens.length < 2) {
                 new RequestHandler(null, output, mimeTypes) {
                     @Override
@@ -91,50 +78,32 @@ public class WebServer implements AutoCloseable {
             System.out.println("Method: " + method);
             System.out.println("Path to file: " + pathToFile);
 
-            // Read the headers and get Content-Length
+            // Read all the headers
             int contentLength = 0;
             String header;
-            while ((header = bufferedReader.readLine()) != null && !header.isEmpty()) {
+            while ((header = reader.readLine()) != null && !header.isEmpty()) {
                 System.out.println("Header: " + header);
-
                 if (header.startsWith("Content-Length:")) {
-                    contentLength = Integer.parseInt(header.substring(15).trim()); // More efficient than split()
+                    contentLength = Integer.parseInt(header.substring(15).trim());
                 }
             }
+            System.out.println("Content-Length: " + contentLength);
 
-            if (contentLength > 0) {
-                System.out.println("Content-Length: " + contentLength);
+            if (pathToFile.equals("/")) {
+                pathToFile = "/index.html";
             }
 
-            // while (!(request = bufferedReader.readLine()).isEmpty()) {
-            // System.out.println("Header: " + request);
-
-            // // Check if this line contains the Content-Length header
-            // if (request.startsWith("Content-Length:")) {
-            // contentLengthHeader = request.split(":")[1].trim();
-            // // System.out.println("Content-Length: " + contentLengthHeader);
-            // }
-            // }
-
+            // Determine the file path
             String filePath = documentRoot + pathToFile;
             File file = new File(filePath);
 
-            // if (!file.exists() || file.isDirectory()) {
-            // sendErrorResponse(output, 404, "Not Found");
-            // return;
-            // }
-
-            // sendFileResponse(output, file);
-
-            // while (!(line = bufferedReader.readLine()).isEmpty()) {
-            // System.out.println("Header: " + line);
-            // }
-
-            //Authentication check
-            if(!authHandler.authenticate(clientSocket, file)){
+            // Authentication check
+            if (!authHandler.authenticate(clientSocket, file)) {
                 return;
             }
 
+            // Dispatch to the proper handler using the same BufferedInputStream for reading
+            // any body data.
             RequestHandler requestHandler;
             switch (method) {
                 case "GET":
@@ -144,7 +113,7 @@ public class WebServer implements AutoCloseable {
                     requestHandler = new HeadRequestHandler(file, output, mimeTypes);
                     break;
                 case "PUT":
-                    requestHandler = new PutRequestHandler(file, output, mimeTypes, contentLength);
+                    requestHandler = new PutRequestHandler(file, output, mimeTypes, contentLength, reader);
                     break;
                 case "DELETE":
                     requestHandler = new DeleteRequestHandler(file, output, mimeTypes);
