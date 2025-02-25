@@ -50,7 +50,7 @@ public class WebServer implements AutoCloseable {
                 InputStream input = clientSocket.getInputStream();
                 OutputStream output = clientSocket.getOutputStream();
                 // BufferedInputStream bis = new BufferedInputStream(input)
-                BufferedReader reader = new BufferedReader(new InputStreamReader(input));) {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
             System.out.println("Connection established");
 
             // Read the request line
@@ -81,10 +81,14 @@ public class WebServer implements AutoCloseable {
             // Read all the headers
             int contentLength = 0;
             String header;
+            String authHeader = null;
             while ((header = reader.readLine()) != null && !header.isEmpty()) {
                 System.out.println("Header: " + header);
                 if (header.startsWith("Content-Length:")) {
                     contentLength = Integer.parseInt(header.substring(15).trim());
+                }
+                if(header.startsWith("Authorization:")) {
+                    authHeader = header.substring(15).trim(); // 15 for the length of the encoded auth
                 }
             }
             System.out.println("Content-Length: " + contentLength);
@@ -98,12 +102,13 @@ public class WebServer implements AutoCloseable {
             File file = new File(filePath);
 
             // Authentication check
-            if (!authHandler.authenticate(clientSocket, file)) {
+            System.out.println("Auth Check");
+            if (!authHandler.authenticate(clientSocket, file, authHeader)) {
                 return;
             }
 
             // Dispatch to the proper handler using the same BufferedInputStream for reading
-            // any body data.
+            // anybody data.
             RequestHandler requestHandler;
             switch (method) {
                 case "GET":
