@@ -2,7 +2,9 @@ package server;
 
 import java.io.*;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import server.config.MimeTypes;
 
 public class WebServer implements AutoCloseable {
@@ -11,6 +13,7 @@ public class WebServer implements AutoCloseable {
     private final String documentRoot;
     private final MimeTypes mimeTypes;
     private final AuthHandler authHandler;
+    private final ExecutorService threadPool;
 
     public static void main(String[] args) throws Exception {
         if (args.length != 2) {
@@ -29,7 +32,8 @@ public class WebServer implements AutoCloseable {
         this.documentRoot = documentRoot;
         this.mimeTypes = mimeTypes;
         this.serverSocket = new ServerSocket(port);
-        this.authHandler = new AuthHandler(); // Initializing the authentication handler
+        this.authHandler = new AuthHandler();
+        this.threadPool = Executors.newFixedThreadPool(100); //Hard coded 100,maybe something else would be best
 
         System.out.println("Server started on port " + port);
     }
@@ -38,7 +42,13 @@ public class WebServer implements AutoCloseable {
         while (true) {
             try {
                 Socket clientSocket = serverSocket.accept();
-                handleRequest(clientSocket);
+                threadPool.submit(() -> {
+                    try{
+                        handleRequest(clientSocket);
+                    } catch (IOException e) {
+                        System.err.println("Error while handling request: " + e.getMessage());
+                    }
+                });
             } catch (IOException e) {
                 System.err.println("Error handling request: " + e.getMessage());
             }
@@ -49,7 +59,6 @@ public class WebServer implements AutoCloseable {
         try (
                 InputStream input = clientSocket.getInputStream();
                 OutputStream output = clientSocket.getOutputStream();
-                // BufferedInputStream bis = new BufferedInputStream(input)
                 BufferedReader reader = new BufferedReader(new InputStreamReader(input))) {
             System.out.println("Connection established");
 
@@ -143,5 +152,6 @@ public class WebServer implements AutoCloseable {
     @Override
     public void close() throws Exception {
         this.serverSocket.close();
+        threadPool.shutdown();
     }
 }
