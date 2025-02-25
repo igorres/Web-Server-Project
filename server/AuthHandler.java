@@ -6,11 +6,11 @@ import java.net.Socket;
 
 public class AuthHandler {
 
-    public boolean authenticate(Socket clientSocket, File requestedFile) throws IOException {
-        File passwordFile = new File(requestedFile.getParent(), ".password");
+    public boolean authenticate(Socket clientSocket, File requestedFile, String authHeader) throws IOException {
+        File passwordFile = new File(requestedFile.getParent(), ".passwords");
 
         if (passwordFile.exists()) {
-            String authHeader = getAuthorizationHeader(clientSocket);
+            System.out.println("Password file exists");
             if(authHeader == null) {
                 unauthorized(clientSocket);
                 return false;
@@ -25,26 +25,11 @@ public class AuthHandler {
         return true; //True if username and password check out, or requested file does not have .password file
     }
 
-    private String getAuthorizationHeader(Socket clientSocket) throws IOException {
-        try(BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()))) {
-            String line;
-            while((line = reader.readLine()) != null) {
-                if(line.startsWith("Authorization:")) {
-                    return line.substring(15).trim(); // 15 for the length of the encoded auth
-                }
-                if (line.isEmpty()){
-                    break;
-                }
-            }
-        }
-        return null;
-    }
-
     private void unauthorized(Socket clientSocket) throws IOException {
         OutputStream outputStream = clientSocket.getOutputStream();
         String response = "HTTP/1.1 401 Unauthorized\r\n+" +
-                "WWW-Authenticate: Basic realm=\"C:\\Users\\ \r\n" +
-                "Content-Length: \r\n" + //Not sure what to put for content length here.
+                "WWW-Authenticate: Basic realm= 667 Server \r\n" +
+                "Content-Length: \r\n" +
                 "\r\n";
         outputStream.write(response.getBytes());
     }
@@ -52,8 +37,8 @@ public class AuthHandler {
     private void forbidden(Socket clientSocket) throws IOException {
         OutputStream outputStream = clientSocket.getOutputStream();
         String response = "HTTP/1.1 403 Forbidden\r\n+" +
-                "WWW-Authenticate: Basic realm=\"C:\\Users\\ \r\n" + //Confused on what to put as the Basic realm
-                "Content-Length: \r\n" + //my ai autopilot filled in "C:\Users\" but I don't think that is right
+                "WWW-Authenticate: Basic realm= 667 Server \r\n" +
+                "Content-Length: \r\n" +
                 "\r\n";
         outputStream.write(response.getBytes());
     }
