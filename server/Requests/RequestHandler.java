@@ -28,6 +28,7 @@ public abstract class RequestHandler {
                 "Content-Type: text/plain\r\n" +
                 "Content-Length: " + statusMessage.length() + "\r\n" +
                 "Connection: close\r\n" + // Ensures client doesn't wait forever
+                "Date: " + java.time.LocalDateTime.now() + "\r\n" +
                 "\r\n" +
                 statusMessage;
         output.write(response.getBytes());
@@ -45,6 +46,7 @@ public abstract class RequestHandler {
                 "Content-Type: " + contentType + "\r\n" +
                 "Content-Length: " + file.length() + "\r\n" + // Ensure correct file size
                 "Connection: close\r\n" + // Ensures client doesn't wait forever
+                "Date: " + java.time.LocalDateTime.now() + "\r\n" +
                 "\r\n";
 
         output.write(responseHeader.getBytes());
@@ -57,6 +59,7 @@ public abstract class RequestHandler {
                 "Content-Type: text/plain\r\n" +
                 "Content-Length: " + responseMessage.length() + "\r\n" +
                 "Connection: close\r\n" + // Ensures client doesn't wait forever
+                "Date: " + java.time.LocalDateTime.now() + "\r\n" +
                 "\r\n" +
                 responseMessage;
         outputStream.write(response.getBytes());

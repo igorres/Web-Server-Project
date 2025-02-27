@@ -23,13 +23,7 @@ public class HeadRequestHandler extends RequestHandler {
             return;
         }
 
-        String responseHeader = "HTTP/1.1 200 OK\r\n" +
-                "Content-Type: "
-                + mimeTypes.getMimeTypeFromExtension(file.getName().substring(file.getName().lastIndexOf('.') + 1))
-                + "\r\n" +
-                "Content-Length: " + file.length() + "\r\n" +
-                "\r\n";
-        outputStream.write(responseHeader.getBytes());
+        sendSuccessfulResponse(200, "OK");
     }
 
 }

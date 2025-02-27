@@ -22,11 +22,7 @@ public class DeleteRequestHandler extends RequestHandler {
             return;
         }
         if (file.delete()) {
-            String responseHeader = "HTTP/1.1 204 NO CONTENT\r\n" +
-                    "Content-Type: "
-                    + mimeTypes.getMimeTypeFromExtension(file.getName().substring(file.getName().lastIndexOf('.') + 1))
-                    + "\r\n";
-            outputStream.write(responseHeader.getBytes());
+            sendSuccessfulResponse(204, "NO CONTENT");
         } else if (!file.delete()) {
             sendErrorResponse(outputStream, 500, "File not deleted");
         }

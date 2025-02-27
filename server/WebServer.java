@@ -97,7 +97,6 @@ public class WebServer implements AutoCloseable {
             String header;
             String authHeader = null;
             while ((header = reader.readLine()) != null && !header.isEmpty()) {
-                System.out.println("Header: " + header);
                 if (header.startsWith("Content-Length:")) {
                     contentLength = Integer.parseInt(header.substring(15).trim());
                 }

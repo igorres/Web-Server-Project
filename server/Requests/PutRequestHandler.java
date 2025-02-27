@@ -35,7 +35,6 @@ public class PutRequestHandler extends RequestHandler {
 
             // Write the bytes using FileOutputStream.
             fos.write(bodyBytes);
-            System.out.println("✅ File uploaded successfully: " + file.getName());
             sendSuccessfulResponse(201, "Created");
         } catch (IOException e) {
             sendErrorResponse(outputStream, 500, "Server Error");
