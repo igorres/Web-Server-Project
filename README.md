@@ -10,4 +10,9 @@
 ## Notes
 
 - What was completed?
+- Completed handling all HTTP requests, including GET, HEAD, PUT, and DELETE.
+- Also addressed any Bad Requests or Server Errors that may have occurred during the process and promptly sent the appropriate error response back to the user.
+- Introduced an Authentication Check mechanism to verify the user’s credentials when accessing protected folders. This check compares the provided credentials with those stored in the password file and allows access if they match. If the credentials do not match or if no credentials are provided, a 401 error response is returned.
+- Organized the code into multiple packages and classes, utilizing Object-Oriented Programming (OOP) principles to create an efficient and organized system.
+- Implemented threads to handle multiple requests simultaneously, enabling efficient parallel processing.
 - What was not completed? <---
