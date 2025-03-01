@@ -5,6 +5,11 @@ import java.net.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import server.Requests.DeleteRequestHandler;
+import server.Requests.GetRequestHandler;
+import server.Requests.HeadRequestHandler;
+import server.Requests.PutRequestHandler;
+import server.Requests.RequestHandler;
 import server.config.MimeTypes;
 
 public class WebServer implements AutoCloseable {
@@ -33,7 +38,7 @@ public class WebServer implements AutoCloseable {
         this.mimeTypes = mimeTypes;
         this.serverSocket = new ServerSocket(port);
         this.authHandler = new AuthHandler();
-        this.threadPool = Executors.newCachedThreadPool(); // Hard coded 100,maybe something else would be best
+        this.threadPool = Executors.newFixedThreadPool(100); // Hard coded 100,maybe something else would be best
 
         System.out.println("Server started on port " + port);
     }
@@ -92,7 +97,7 @@ public class WebServer implements AutoCloseable {
             String header;
             String authHeader = null;
             while ((header = reader.readLine()) != null && !header.isEmpty()) {
-                System.out.println("[" + Thread.currentThread().getName() + "] Header: " + header);
+                System.out.println("Header: " + header);
                 if (header.startsWith("Content-Length:")) {
                     contentLength = Integer.parseInt(header.substring(15).trim());
                 }
