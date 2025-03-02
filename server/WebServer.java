@@ -79,7 +79,7 @@ public class WebServer implements AutoCloseable {
 
             // Separate the request into tokens
             String[] requestTokens = requestLine.split(" ");
-            if (requestTokens.length < 2) {
+            if (requestTokens.length < 3) {
                 new RequestHandler(null, output, mimeTypes) {
                     @Override
                     public void handleRequest(Socket clientSocket) throws IOException {
