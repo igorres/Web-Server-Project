@@ -9,6 +9,8 @@ public class PutRequestHandler extends RequestHandler {
     int contentLength;
     BufferedReader reader;
 
+    // Initialize the handler with the given file, output stream, MIME types,
+    // content length, and reader
     public PutRequestHandler(File file, OutputStream outputStream, MimeTypes mimeTypes, int contentLength,
             BufferedReader reader) {
         super(file, outputStream, mimeTypes);
@@ -16,6 +18,7 @@ public class PutRequestHandler extends RequestHandler {
         this.reader = reader;
     }
 
+    // Handle the PUT request
     @Override
     public void handleRequest(Socket clientSocket) throws IOException {
         try (FileOutputStream fos = new FileOutputStream(file, false)) {

@@ -14,12 +14,14 @@ public abstract class RequestHandler {
     protected final OutputStream outputStream;
     protected final MimeTypes mimeTypes;
 
+    // Initialize the handler with the given file, output stream, and MIME types
     public RequestHandler(File file, OutputStream outputStream, MimeTypes mimeTypes) {
         this.file = file;
         this.outputStream = outputStream;
         this.mimeTypes = mimeTypes;
     }
 
+    // Abstract method for handling the request
     public abstract void handleRequest(Socket clientSocket) throws IOException;
 
     // Helper function for sending an error response
@@ -39,8 +41,6 @@ public abstract class RequestHandler {
         String contentType = mimeTypes
                 .getMimeTypeFromExtension(file.getName().substring(file.getName().lastIndexOf('.') + 1));
         byte[] fileContent = Files.readAllBytes(file.toPath());
-
-        System.out.println("Content-Type: " + contentType);
 
         String responseHeader = "HTTP/1.1 200 OK\r\n" +
                 "Content-Type: " + contentType + "\r\n" +

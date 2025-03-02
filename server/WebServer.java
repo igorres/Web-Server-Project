@@ -33,20 +33,23 @@ public class WebServer implements AutoCloseable {
         }
     }
 
+    // Initialize the server with the given port and document root
     public WebServer(int port, String documentRoot, MimeTypes mimeTypes) throws IOException {
         this.documentRoot = documentRoot;
         this.mimeTypes = mimeTypes;
         this.serverSocket = new ServerSocket(port);
         this.authHandler = new AuthHandler();
-        this.threadPool = Executors.newFixedThreadPool(100); // Hard coded 100,maybe something else would be best
+        this.threadPool = Executors.newCachedThreadPool();
 
         System.out.println("Server started on port " + port);
     }
 
+    // Listen for incoming connections and handle them
     public void listen() {
         while (true) {
             try {
                 Socket clientSocket = serverSocket.accept();
+                // Handle incoming connections in a separate thread.
                 threadPool.submit(() -> {
                     try {
                         handleRequest(clientSocket);
@@ -60,6 +63,7 @@ public class WebServer implements AutoCloseable {
         }
     }
 
+    // Handle the incoming request from the client.
     public void handleRequest(Socket clientSocket) throws IOException {
         try (
                 InputStream input = clientSocket.getInputStream();
@@ -72,7 +76,6 @@ public class WebServer implements AutoCloseable {
             if (requestLine == null || requestLine.isEmpty()) {
                 return;
             }
-            System.out.println("[" + Thread.currentThread().getName() + "] Request: " + requestLine);
 
             // Separate the request into tokens
             String[] requestTokens = requestLine.split(" ");
@@ -89,15 +92,12 @@ public class WebServer implements AutoCloseable {
             // Extract the method and path from the request
             String method = requestTokens[0];
             String pathToFile = requestTokens[1];
-            System.out.println("[" + Thread.currentThread().getName() + "] Method: " + method);
-            System.out.println("[" + Thread.currentThread().getName() + "] Path to file: " + pathToFile);
 
             // Read all the headers
             int contentLength = 0;
             String header;
             String authHeader = null;
             while ((header = reader.readLine()) != null && !header.isEmpty()) {
-                System.out.println("Header: " + header);
                 if (header.startsWith("Content-Length:")) {
                     contentLength = Integer.parseInt(header.substring(15).trim());
                 }
@@ -116,7 +116,6 @@ public class WebServer implements AutoCloseable {
             File file = new File(filePath);
 
             // Authentication check
-            System.out.println("[" + Thread.currentThread().getName() + "] Auth Check");
             if (!authHandler.authenticate(clientSocket, file, authHeader)) {
                 return;
             }
